@@ -1,0 +1,76 @@
+name: ebpb
+
+services:
+  ebpb-backend:
+    image: sbojanowski/ebpb-backend:latest
+    container_name: ebpb-backend
+    restart: always
+    ports:
+      - "8081:8080"
+    environment:
+      # KONFIGURACJA: Ustawienia adresu hosta dla połączenia z bazą danych PostgreSQL (host.docker.internal umożliwia dostęp do hosta z kontenera)
+      - POSTGRES_HOST=host.docker.internal
+      # KONFIGURACJA: Port, na którym nasłuchuje PostgreSQL (domyślnie 5432)
+      - POSTGRES_PORT=5432
+      # KONFIGURACJA: Nazwa bazy danych dla PostgreSQL
+      - POSTGRES_DB=ebpb
+      # KONFIGURACJA: Nazwa użytkownika dla PostgreSQL
+      - POSTGRES_USER=ebpb
+      # KONFIGURACJA: Hasło dla użytkownika PostgreSQL
+      - POSTGRES_PASSWORD=3bpb(Postgres!)
+    networks:
+      - ebpb-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    
+  ebpb-frontend-assets:
+    image: sbojanowski/ebpb-frontend-assets:latest
+    container_name: ebpb-frontend-assets
+    restart: always
+    ports:
+      - "8082:80"
+    networks:
+      - ebpb-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    
+
+  ebpb-frontend:
+    image: sbojanowski/ebpb-frontend:latest
+    container_name: ebpb-frontend
+    restart: always
+    ports:
+      - "8080:80"
+    depends_on:
+      - ebpb-backend
+      - ebpb-frontend-assets
+    networks:
+      - ebpb-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+
+  ebpb-proxy:
+    build: ./ebpb-proxy
+    container_name: ebpb-proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # KONFIGURACJA: Certyfikaty SSL dla Nginx
+      - ./ebpb-proxy/certs/ebpb.cert:/etc/ssl/certs/ebpb.cert
+      # KONFIGURACJA: Klucz prywatny dla certyfikatu SSL
+      - ./ebpb-proxy/certs/ebpb.key:/etc/ssl/certs/ebpb.key
+    depends_on:
+      - ebpb-frontend
+      - ebpb-backend
+      - ebpb-frontend-assets 
+    networks:
+      - ebpb-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+networks:
+  ebpb-network:
+    external: true
